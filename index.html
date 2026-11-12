@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nat &amp; Nic Ride Nihon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --cream:#f1eada; --paper:#f6f1e4; --ink:#151412; --red:#d7372a; --indigo:#1e2d5a;
+  --mustard:#e3a92f; --sea:#cfd6d2; --grey:#8b867a; --tlh:44px;
+  --mono:"IBM Plex Mono",ui-monospace,monospace; --disp:"Anton",Impact,sans-serif;
+  --jp:"Dela Gothic One","Zen Kaku Gothic New",sans-serif; --body:"Zen Kaku Gothic New",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}   /* nothing may push the page sideways on a phone; clip (not hidden) keeps the sticky map working */
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5;
+  background-image:radial-gradient(rgba(21,20,18,.13) 1px,transparent 1.2px);background-size:18px 18px}
+.content img{display:block;max-width:100%}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+
+/* ---------- COVER ---------- */
+.cover{min-height:100vh;background:var(--cream);position:relative;overflow:hidden;display:grid;
+  grid-template-rows:auto 1fr auto;border-bottom:10px solid var(--ink)}
+.cover .sun{position:absolute;width:min(78vw,760px);aspect-ratio:1;border-radius:50%;background:var(--red);right:-8vw;top:8vh}
+.cover .sun .wheel{position:absolute;inset:0;width:100%;height:100%;animation:roll 90s linear infinite}
+@keyframes roll{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cover .sun .wheel{animation:none}}
+.cover .grain{position:absolute;inset:0;background-image:radial-gradient(rgba(241,234,218,.55) 1.1px,transparent 1.4px);
+  background-size:6px 6px;mix-blend-mode:screen;pointer-events:none}
+.cover header,.cover footer{position:relative;display:flex;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:2px solid var(--ink)}
+.cover footer{border-bottom:0;border-top:2px solid var(--ink);align-items:end;flex-wrap:wrap}
+.cover .mid{position:relative;padding:4vh 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.cover h1{font-family:var(--disp);font-weight:400;font-size:clamp(110px,27vw,400px);line-height:.8;margin:0;letter-spacing:-.01em}
+.cover h1 span{display:block;font-size:.27em;line-height:1;margin-bottom:.12em;letter-spacing:.01em;
+  margin-left:.0845em}  /* Anton's N has a .031em side bearing; this lines the small N's stem up with the big N's */
+.cover .tate{writing-mode:vertical-rl;font-family:var(--jp);font-size:clamp(34px,6.4vw,88px);line-height:1.05;color:var(--cream);margin-right:2vw;align-self:center}
+.spec{border:2px solid var(--ink);background:var(--cream);padding:10px 12px;min-width:260px}
+.spec div{display:flex;justify-content:space-between;gap:18px;border-bottom:1px dotted var(--ink);padding:3px 0}
+.spec div:last-child{border:0}
+.btn{font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:var(--cream);border:0;padding:14px 18px;cursor:pointer}
+.btn b{color:var(--mustard)} .btn.red{background:var(--red)} .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+
+/* ---------- TIMELINE (always visible after the cover) ---------- */
+.tl{position:sticky;top:0;z-index:30;height:var(--tlh);background:var(--ink);color:var(--cream);display:grid;
+  grid-template-columns:repeat(27,1fr);grid-template-rows:20px 1fr;padding:0 10px;font-family:var(--mono);font-size:10px;letter-spacing:.04em}
+.tl .ch{grid-row:1;border-left:1px solid rgba(241,234,218,.45);padding:3px 0 0 5px;white-space:nowrap;overflow:hidden;text-transform:uppercase;color:rgba(241,234,218,.6)}
+.tl .ch.on{color:var(--ink);background:var(--mustard)}
+.tl .c{grid-row:2;display:flex;justify-content:center;align-items:center;border-left:1px solid rgba(241,234,218,.12)}
+.tl .c b{font-weight:400;line-height:1;color:rgba(241,234,218,.65)}
+.tl .c.on{background:var(--red)} .tl .c.on b{color:var(--cream);font-weight:600}
+.tl .c.in b{color:var(--cream)}
+.tl a{color:inherit;text-decoration:none;cursor:pointer}
+.tl a.ch:hover{color:var(--cream);background:rgba(241,234,218,.12)} .tl a.ch.on:hover{color:var(--ink);background:var(--mustard)}
+.tl a.c:hover{background:rgba(215,55,42,.55)} .tl a.c:hover b{color:var(--cream)}
+.tl a:focus-visible{outline:2px solid var(--mustard);outline-offset:-2px}
+.tl .soon{cursor:default} .tl .c.soon b{color:rgba(241,234,218,.28)} .tl .ch.soon{color:rgba(241,234,218,.32)}
+.opener{scroll-margin-top:var(--tlh)}
+
+/* ---------- SHELL: map pane + story ---------- */
+.shell{display:grid;grid-template-columns:42% 1fr}
+.pane{position:sticky;top:var(--tlh);height:calc(100vh - var(--tlh));display:flex;flex-direction:column;border-right:2px solid var(--ink);
+  background:var(--paper);z-index:5;isolation:isolate}
+#map{flex:1;background:var(--sea);font-family:var(--mono)}
+#map .leaflet-tile-pane{filter:sepia(.45) saturate(.8) contrast(1.08)}
+#map .leaflet-control-attribution{font:9px var(--mono);background:rgba(246,241,228,.8)}
+.where{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:2px solid var(--ink);padding:8px 14px;background:var(--cream)}
+.where b{font-family:var(--disp);font-weight:400;font-size:26px;line-height:1}
+.stop{background:var(--ink);color:var(--cream);font:600 10px/20px var(--mono);text-align:center;border:1.5px solid var(--cream)}
+.stoptip{background:var(--cream);border:1.5px solid var(--ink);border-radius:0;box-shadow:none;color:var(--ink);font:11px var(--mono);text-transform:uppercase;letter-spacing:.03em;padding:2px 6px}
+.stoptip::before{display:none}
+.poi{background:var(--mustard);border:1.5px solid var(--ink);transform:rotate(45deg)}
+#map .streets{mix-blend-mode:multiply}
+.poitip{font:10px var(--mono);text-transform:uppercase;letter-spacing:.03em;background:var(--cream);color:var(--ink);border:1px solid var(--ink);border-radius:0;box-shadow:none;padding:1px 5px}
+.poitip::before{display:none}
+#map:not(.close) .poitip.on{display:none}
+.np.muted .eq span{animation:none;height:3px;opacity:.5}
+#map.far .stoptip{display:none}
+.here{border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);box-shadow:3px 3px 0 var(--red);display:grid;place-items:center;transition:opacity .25s}
+.here svg,.mrow svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.here[data-mode="bike"]{background:var(--mustard)}
+.modelabel{margin-right:auto;margin-left:4px;background:var(--ink);color:var(--cream);padding:1px 7px;font-size:10px}
+.modelabel:empty{display:none}
+.milebox{margin-top:22px;border:2px solid var(--ink);padding:10px 12px;background:var(--cream)}
+.milebox .nh{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:6px}
+.mrow{display:grid;grid-template-columns:26px 130px 1fr auto;gap:10px;align-items:center;padding:4px 0;border-bottom:1px dotted var(--ink);font-size:11px}
+.mrow:last-child{border:0} .mrow b{font-size:13px}
+.mrow .bar{height:10px;background:rgba(21,20,18,.08)} .mrow .bar i{display:block;height:100%;background:var(--ink)}
+.mrow .bar i.bike{background:var(--red)} .mrow .bar i.ferry{background:var(--indigo)}
+.chmi{margin:-2px 0 12px;color:var(--cream)} .chmi b{color:var(--mustard)}
+.content{min-width:0;padding:0 26px 0}
+.content>section{padding:54px 0 30px}
+
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;border-top:6px solid var(--ink);border-bottom:1px solid var(--ink);
+  padding:10px 0;margin-bottom:22px;gap:14px;flex-wrap:wrap}
+.sec-head h2{font-family:var(--disp);font-weight:400;font-size:clamp(34px,4.4vw,58px);margin:0;line-height:1}
+.legs{list-style:none;margin:0;padding:0}
+.legs li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--ink)}
+.legs li .n{font-family:var(--disp);font-size:30px;line-height:1}
+.legs li.on .n{color:var(--red)}
+.legs b{display:block;font-size:17px}
+.legs .jp{font-family:var(--body);font-weight:700;font-size:16px;margin-left:8px;letter-spacing:.04em}
+.nightsbox{margin-top:22px;border:2px solid var(--ink);padding:10px 12px;background:var(--cream)}
+.nightsbox .nh{border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:4px}
+#nights{list-style:none;margin:0;padding:0;columns:2;column-gap:22px}
+#nights li{display:grid;grid-template-columns:24px 1fr auto;gap:6px;border-bottom:1px dotted var(--ink);padding:3px 0;break-inside:avoid;font-size:11px}
+#nights i{font-style:normal;font-weight:600;color:var(--red)}
+
+/* ---------- CHAPTER OPENER ---------- */
+.content>section.opener{background:var(--indigo);color:var(--cream);margin:30px -26px 0;padding:0;border-top:10px solid var(--ink);border-bottom:10px solid var(--ink)}
+.opener .in{display:grid;grid-template-columns:auto 1fr;min-height:calc(100vh - var(--tlh) - 20px)}
+.opener .tate{writing-mode:vertical-rl;font-family:var(--jp);font-size:clamp(60px,8.4vw,150px);line-height:1;padding:26px 8px 26px 20px;color:var(--mustard)}
+.opener .right{display:grid;grid-template-rows:auto 1fr auto;padding:22px 22px 22px 8px;gap:16px;min-width:0}
+.opener .right>div{min-width:0}
+.opener .top{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--cream);padding-bottom:10px;flex-wrap:wrap}
+.opener h2{font-family:var(--disp);font-weight:400;font-size:clamp(54px,7.4vw,128px);line-height:.86;margin:0 0 10px}
+.opener h2 em{font-style:normal;color:var(--red)}
+.content>section.opener.red{background:var(--red)}
+.opener.red .tate{color:var(--cream)}
+.opener.red h2 em{color:var(--mustard)}
+.opener.red .wx th,.opener.red .chmi b{color:var(--mustard)}
+.opener.red .hero .disc{background:var(--indigo)}
+.hero{position:relative;background:var(--mustard);overflow:hidden;min-height:220px;border:2px solid var(--cream)}
+.hero img{width:100%;height:100%;max-width:none;object-fit:cover;position:absolute;inset:0;filter:grayscale(1) contrast(1.55) brightness(1.05);mix-blend-mode:multiply}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--mustard) 1.3px,transparent 1.6px);background-size:5px 5px;opacity:.55;mix-blend-mode:screen}
+.hero .disc{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:var(--red);right:7%;top:9%;mix-blend-mode:multiply}
+.wx{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.wx th,.wx td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px dotted rgba(241,234,218,.6);white-space:nowrap}
+.wx th{text-transform:uppercase;font-weight:500;color:var(--mustard)}
+.wxscroll{overflow-x:auto}
+
+/* ---------- DAYS ---------- */
+.dayblock{padding-top:46px}
+.day{border-top:8px solid var(--ink);display:grid;grid-template-columns:auto 1fr auto;gap:4px 18px;align-items:end;padding:8px 0 10px;border-bottom:1px solid var(--ink);margin-bottom:22px}
+.day .dn{font-family:var(--disp);font-size:clamp(44px,5.4vw,76px);line-height:.85;grid-row:span 3;align-self:start}
+.day .dn small{font-family:var(--mono);font-size:11px;display:block;letter-spacing:.08em;margin-bottom:6px}
+.day .leg{font-family:var(--disp);font-size:clamp(20px,2.3vw,30px);line-height:1;grid-column:2}
+.day .date{grid-column:2}
+.day .w{grid-column:3;grid-row:1 / span 2;text-align:right;line-height:1.5}
+.day .w b{color:var(--red)}
+.day .mi{grid-column:2;border-top:1px dotted var(--ink);padding-top:6px;margin-top:4px}
+.wxp{grid-column:3;grid-row:1 / span 3;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;align-items:center;border-left:1px solid var(--ink);padding-left:14px;min-width:280px;font-size:11px}
+.wxp .sky{grid-row:span 3;display:grid;justify-items:center;gap:3px;width:74px;text-align:center;line-height:1.25;font-size:10px}
+.wxp .sky svg{width:46px;height:46px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.inst{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;white-space:nowrap}
+.inst b{font-size:13px;font-weight:600}
+.rng{position:relative;height:9px;background:rgba(21,20,18,.1)} .rng u{position:absolute;top:0;bottom:0;background:var(--red)}
+.drops,.barbs{display:flex;justify-content:space-between;align-items:center;height:11px}
+.drops u{width:8px;height:8px;border:1.5px solid var(--indigo);border-radius:50% 50% 50% 0;transform:rotate(-45deg);opacity:.35}
+.drops u.f{background:var(--indigo);opacity:1}
+.barbs u{width:2.5px;height:11px;background:var(--ink);transform:skewX(-28deg);opacity:.16}
+.barbs u.f{opacity:1}
+.day .mi b{font-weight:600}
+.plates{display:grid;grid-template-columns:repeat(6,1fr);gap:26px 18px}
+.plate{grid-column:span 6;margin:0;position:relative}
+.plate.h{grid-column:span 3}
+/* photos never exceed one screen, and are never blown up past a size the low-res originals can hold */
+.plate img{width:auto;height:auto;max-width:100%;max-height:min(calc(100vh - var(--tlh) - 110px),720px);border:2px solid var(--ink);background:#ddd}
+.plate figcaption{display:flex;gap:10px;padding-top:7px;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.plate figcaption i{font-style:normal;color:var(--red);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:8px;background:var(--mustard);border:1.5px solid var(--ink);padding:5px 10px 5px 8px;
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.03em;line-height:1.2}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper);flex:none}
+.tag b{font-size:14px;font-weight:600}
+.plate .tag{position:absolute;left:-8px;top:14px;box-shadow:3px 3px 0 var(--ink)}
+.chips{grid-column:span 6;display:flex;gap:10px;flex-wrap:wrap}
+.quote{grid-column:span 6;font-family:var(--disp);font-size:clamp(30px,3.6vw,52px);line-height:1;color:var(--red);border-top:6px solid var(--red);padding-top:12px}
+.quote small{display:block;font-family:var(--mono);font-size:12px;color:var(--ink);margin-top:10px;letter-spacing:.04em;text-transform:uppercase}
+.take{grid-column:span 6;height:170vh}
+.take.daytake{height:135vh}
+#days1>.take,#days>.take{display:block}
+.takecard.dayc{background:var(--ink);padding:0}
+.takecard.dayc.ch1{background:var(--red)} .takecard.dayc.ch2{background:var(--indigo)}
+.dayc .dbig{font-family:var(--disp);font-size:min(46vh,34vw);line-height:.8;letter-spacing:-.02em;color:var(--cream)}
+.dayc .dleg{font-family:var(--disp);font-size:clamp(28px,4.6vw,72px);line-height:1;margin-top:2vh;color:var(--cream)}
+.dayc .dleg b{font-weight:400;color:var(--mustard)}
+.dayc .djp{font-family:var(--body);font-weight:700;letter-spacing:.06em;font-size:clamp(20px,2.6vw,40px);margin-top:1.4vh;color:var(--mustard)}
+.dayc.ch1 .djp,.dayc.ch1 .dleg b{color:var(--ink)}
+.dayc .roll{position:absolute;left:0;right:0;overflow:hidden;white-space:nowrap;font-size:clamp(12px,1.3vw,16px);letter-spacing:.14em;
+  padding:10px 0;border-top:2px solid var(--cream);border-bottom:2px solid var(--cream);color:var(--cream);z-index:1}
+.dayc .roll span{display:inline-block;will-change:transform}
+.dayc .r1{top:60px} .dayc .r2{bottom:28px}
+.dayc .r1 span{transform:translateX(calc(var(--p,0) * -35%))}
+.dayc .r2 span{transform:translateX(calc(-35% + var(--p,0) * 35%))}
+@media (prefers-reduced-motion:reduce){.dayc .roll span{transform:none!important}}
+.dayc .tc{margin-top:-10vh}
+.dayc .dbig{font-size:min(38vh,30vw)}
+/* the day's weather, read out large along the bottom of the card */
+.dwx{position:absolute;left:22px;right:22px;bottom:84px;z-index:1;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;color:var(--cream);
+  border-top:2px solid var(--cream)}
+.dwx>div{display:grid;grid-template-rows:auto 1fr;align-content:start;gap:4px;padding:10px 14px 0;border-left:1px solid rgba(241,234,218,.45)}
+.dwx>div:first-child{border-left:0;padding-left:0;grid-template-columns:auto 1fr;column-gap:12px}
+.dwx span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mustard);grid-column:1 / -1}
+.dayc.ch1 .dwx span{color:var(--ink)}
+.dwx b{font-family:var(--disp);font-weight:400;font-size:clamp(30px,4.4vw,64px);line-height:.95}
+.dwx b i{font-style:normal;font-family:var(--mono);font-size:.32em;margin-left:.3em;letter-spacing:.06em;opacity:.8}
+.dwx svg{width:clamp(38px,4.4vw,62px);height:clamp(38px,4.4vw,62px);fill:none;stroke:var(--cream);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.dwx em{font-style:normal;align-self:center;font-size:clamp(12px,1.2vw,15px);text-transform:uppercase;letter-spacing:.08em;line-height:1.3}
+/* weather effects behind the card; they only move while the card is on screen */
+.dayc .fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fx i{position:absolute;display:block;animation-play-state:paused} .live .fx i{animation-play-state:running}
+.fxrain{position:absolute;inset:-10% -20%;transform:rotate(var(--tilt))}
+.fxrain i{top:0;width:1.5px;height:var(--len);background:linear-gradient(transparent,var(--cream));animation:fall 1s linear infinite}
+@keyframes fall{from{transform:translateY(-20vh)}to{transform:translateY(130vh)}}
+.fxwind i{left:0;height:1.5px;background:linear-gradient(90deg,transparent,var(--mustard),transparent);opacity:.7;animation:gust 2s linear infinite}
+.dayc.ch1 .fxwind i{background:linear-gradient(90deg,transparent,var(--cream),transparent);opacity:.45}
+@keyframes gust{from{transform:translateX(-30vw)}to{transform:translateX(110vw)}}
+.fxsun{position:absolute;right:6vw;top:calc(52% - var(--p,0) * 30%);width:min(52vh,40vw);aspect-ratio:1;border-radius:50%;
+  background-image:radial-gradient(var(--mustard) 34%,transparent 38%);background-size:9px 9px;opacity:.85;
+  -webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%);mask:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.dayc.ch1 .fxsun{background-image:radial-gradient(#f2b632 34%,transparent 38%)}
+.fxsun.dim{opacity:.5} .dayc.ch1 .fxsun{opacity:1} .dayc.ch1 .fxsun.dim{opacity:.8}
+.fxcloud svg{position:absolute;width:calc(30vw * var(--s));fill:rgba(241,234,218,.08);stroke:none;
+  transform:translateX(calc(var(--p,0) * 14vw))}
+@media (prefers-reduced-motion:reduce){.fx i{animation:none!important;opacity:0!important}}
+/* pinned runs: the section is tall, its inside sticks, and scrolling down moves the photos sideways */
+.pin{grid-column:span 6;position:relative;height:calc(var(--n) * 62vh + 40vh);margin:10px -26px}
+.pinin{position:sticky;top:var(--tlh);height:calc(100vh - var(--tlh));display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;
+  background:var(--ink);color:var(--cream)}
+.paperpin .pinin{background:#e9e3d3;color:var(--ink)}
+.pinhead{display:flex;justify-content:space-between;gap:12px;padding:12px 26px;border-bottom:1px solid rgba(241,234,218,.3)}
+.paperpin .pinhead{border-color:var(--ink)}
+.pinhint{color:var(--mustard)} .paperpin .pinhint{color:var(--red)}
+.ptrack{display:flex;align-items:center;gap:24px;padding:0 26px;min-height:0;will-change:transform}
+.pslide{flex:none;height:86%;margin:0;display:flex;flex-direction:column;gap:8px}
+.pslide img{height:calc(100% - 28px);width:auto;max-width:none;display:block;border:2px solid var(--cream)}
+.paperpin .pslide img{border:0;box-shadow:0 1px 0 rgba(0,0,0,.3),0 18px 30px -20px rgba(0,0,0,.6);background:#fff}
+.pslide figcaption{font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.pslide figcaption i{font-style:normal;color:var(--mustard);font-weight:600}
+.pinbar{height:4px;background:rgba(241,234,218,.15)} .paperpin .pinbar{background:rgba(21,20,18,.12)}
+.pinbar i{display:block;height:100%;width:0;background:var(--mustard)} .paperpin .pinbar i{background:var(--red)}
+.take .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.takecard{position:fixed;inset:var(--tlh) 0 0 0;z-index:25;opacity:0;visibility:hidden;pointer-events:none;display:grid;place-items:center;
+  color:var(--cream);background:var(--red);overflow:hidden;padding:60px 24px}
+.takecard.indigo{background:var(--indigo)} .takecard.indigo .tjp{color:var(--mustard)}
+.takecard::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(241,234,218,.5) 1.1px,transparent 1.4px);background-size:6px 6px;mix-blend-mode:screen;opacity:.5}
+.takecard .tc{position:relative;z-index:1;text-align:center;transform:scale(calc(.965 + .035 * var(--k,0)))}
+.takecard .tjp{font-family:var(--jp);font-size:clamp(60px,14vw,230px);line-height:1.08}
+.takecard .tro{margin-top:3vh;font-size:clamp(13px,1.5vw,18px);letter-spacing:.14em}
+.takecard .ten{font-family:var(--disp);font-size:clamp(30px,5vw,76px);line-height:1;margin-top:1vh}
+.takecard .tl1,.takecard .tr1{position:absolute;top:18px;z-index:1} .takecard .tl1{left:22px} .takecard .tr1{right:22px}
+@media (prefers-reduced-motion:reduce){.takecard .tc{transform:none}}
+.bird{grid-column:span 6;border:2px solid var(--ink);background:var(--cream);box-shadow:6px 6px 0 var(--indigo)}
+.bird .bh{display:flex;justify-content:space-between;gap:10px;background:var(--indigo);color:var(--cream);padding:6px 12px}
+.bird-unused .bn{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding:14px 14px 10px;border-bottom:1px solid var(--ink)}
+.bird h3{font-family:var(--disp);font-weight:400;font-size:clamp(34px,4.6vw,64px);line-height:.9;margin:0}
+.bird .bjp{font-family:var(--jp);font-size:clamp(24px,3vw,40px);color:var(--red);line-height:1}
+.bird .bla{flex-basis:100%;text-transform:none;letter-spacing:.02em}
+.bird{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.bird .bph{border-right:2px solid var(--ink);background:#d9d3c2;min-height:100%}
+.bird .bph img{display:block;width:100%;height:100%;object-fit:cover;max-height:none;border:0}
+.bird .bt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 0 0 0}
+.bird .bt .bh{align-self:stretch}
+.bird .bt h3,.bird .bt .bjp,.bird .bt .bla,.bird .bt .call{margin-left:16px;margin-right:16px}
+.bird .bt h3{margin-top:10px}
+.call{display:inline-flex;align-items:center;gap:10px;margin-top:6px;background:var(--indigo);color:var(--cream);border:0;padding:9px 14px 9px 10px;cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.call .ic{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--cream);color:var(--indigo);font-size:10px;padding-left:2px}
+.bird.hearing .call{background:var(--red)} .bird.hearing .call .ic{color:var(--red)}
+.bird.hearing .call .lb::after{content:" · playing";color:var(--mustard)}
+.bird .bc{margin-top:auto;align-self:stretch}
+.bird .bc{border-top:1px dotted var(--ink);padding:6px 14px 8px;color:var(--grey);font-size:10px}
+.night{margin-top:26px;display:grid;grid-template-columns:1fr auto}
+.night .nb{background:var(--ink);color:var(--cream);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px}
+.night .ns{border:2px solid var(--ink);border-left:0;background:var(--cream);padding:8px 12px;display:grid;place-items:center}
+.stamp{width:104px;aspect-ratio:1;color:var(--red);opacity:0;transform:rotate(var(--r)) scale(1.4)}
+.stamp.in{opacity:1;transform:rotate(var(--r)) scale(1);transition:transform .17s cubic-bezier(.3,1.5,.6,1),opacity .07s}
+.stamp svg{display:block;width:100%;height:100%;overflow:visible;filter:url(#ink)}
+.stamp.real img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+#stampgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;border:2px solid var(--ink);background:var(--cream);padding:18px}
+.slot{aspect-ratio:1;display:grid;place-items:center}
+.slot .stamp{width:100%}
+.slot.empty{border:1.5px dashed rgba(21,20,18,.3);border-radius:50%;color:rgba(21,20,18,.35)}
+@media (prefers-reduced-motion:reduce){.stamp{transform:rotate(var(--r))}.stamp.in{transition:opacity .2s}}
+.night b{font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.02em}
+.night i{font-style:normal;display:inline-block;background:var(--cream);color:var(--ink);font:600 11px/20px var(--mono);width:22px;text-align:center;margin-right:10px}
+
+/* ---------- SPECIMEN CAROUSEL ---------- */
+.car{background:#e9e3d3;border:1px solid var(--ink)}
+.car{overflow:hidden}
+.track{display:flex;transition:transform .45s cubic-bezier(.2,.7,.2,1);touch-action:pan-y}
+.slide{flex:0 0 70%;padding:22px 12px;margin:0;opacity:.35;transform:scale(.9);transition:opacity .3s,transform .3s;cursor:pointer}
+.slide.on{opacity:1;transform:none;cursor:default}
+.slide .acc{visibility:hidden} .slide.on .acc{visibility:visible}
+.slide img{margin:0 auto;max-height:520px;box-shadow:0 1px 0 rgba(0,0,0,.35),0 14px 26px -18px rgba(0,0,0,.55)}
+.acc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:16px 0 0;border-top:1px solid var(--ink);padding-top:10px}
+.acc dt{color:var(--grey)} .acc dd{margin:0}
+.carbar{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink);padding:8px 12px}
+.carbar button{font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--cream);border:0;padding:8px 14px;cursor:pointer}
+
+/* ---------- NOW PLAYING, POPUP, NOTES ---------- */
+.totop{position:fixed;left:14px;bottom:14px;z-index:40;background:var(--ink);color:var(--cream);border:1.5px solid var(--cream);padding:9px 12px;font-size:11px;letter-spacing:.06em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.totop.show{opacity:1;pointer-events:auto}
+.np{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--ink);color:var(--cream);display:none;align-items:center;gap:10px;padding:9px 12px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;max-width:calc(100vw - 28px);border:1.5px solid var(--cream)}
+.np{flex-wrap:wrap;max-width:260px;padding:8px}
+.np .ytbox{flex-basis:100%;aspect-ratio:16 / 9;background:#000;overflow:hidden}
+.np .ytbox{position:relative}
+.np .ytbox iframe{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.5s}
+.np .ytbox[data-live="0"] iframe:first-child,.np .ytbox[data-live="1"] iframe:last-child{opacity:1}
+.np .npt{display:flex;align-items:center;gap:8px;flex-basis:100%}
+.np .nptitle{flex:1;text-transform:none;letter-spacing:.02em;font-size:11px;line-height:1.3}
+.np .eq{display:flex;gap:2px;align-items:flex-end;height:14px}
+.np .eq span{width:3px;background:var(--mustard);animation:eq 1s infinite ease-in-out}
+.np .eq span:nth-child(2){animation-delay:.2s}.np .eq span:nth-child(3){animation-delay:.45s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.np button{background:none;border:1px solid var(--cream);color:var(--cream);font:inherit;padding:3px 7px;cursor:pointer}
+#sound{position:fixed;inset:0;z-index:2000;background:rgba(21,20,18,.72);display:none;align-items:center;justify-content:center;padding:18px}
+#sound.open{display:flex}
+#sound .card{background:var(--cream);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--red);max-width:520px;padding:22px 24px 24px}
+#sound h2{font-family:var(--disp);font-weight:400;font-size:clamp(34px,7vw,54px);line-height:.95;margin:10px 0}
+#sound p{margin:0 0 18px}
+#sound .row{display:flex;gap:10px;flex-wrap:wrap}
+.content>section.notes{background:var(--ink);color:var(--cream);margin:50px -26px 0;padding:36px 26px 90px}
+.notes h2{font-family:var(--disp);font-weight:400;font-size:36px;margin:0 0 12px}
+.notes ol{margin:0;padding-left:20px;max-width:720px}
+.notes li{margin:6px 0}
+
+/* ---------- PHONE ---------- */
+@media (max-width:860px){
+  :root{--tlh:32px}
+  .cover .mid{flex-direction:column;align-items:flex-start;justify-content:flex-end}
+  .cover .tate{position:absolute;right:16px;top:5vh;margin:0;font-size:clamp(26px,7.4vw,56px)}
+  .cover .sun{top:4vh}
+  .tl{grid-template-rows:16px 1fr;padding:0 4px;font-size:9px}
+  .tl .c b{display:none} .tl .ch{padding:2px 0 0 3px}
+  .shell{grid-template-columns:1fr}
+  .pane{height:34vh;border-right:0;border-bottom:2px solid var(--ink)}
+  .where{padding:5px 12px} .where b{font-size:19px}
+  .content{padding:0 16px}
+  .content>section.opener,.content>section.notes{margin-left:-16px;margin-right:-16px}
+  .opener .in{grid-template-columns:1fr;min-height:0}
+  .opener .tate{writing-mode:horizontal-tb;font-size:clamp(46px,15vw,90px);padding:18px 16px 0}
+  .opener .right{padding:12px 16px 20px}
+  .hero{min-height:50vw}
+  .day{grid-template-columns:auto 1fr}
+  .day .mi{grid-column:1 / -1}
+  .day .dn{grid-row:span 2}
+  .wxp{grid-column:1 / -1;grid-row:auto;border-left:0;padding-left:0;border-top:1px dotted var(--ink);padding-top:8px;margin-top:4px;min-width:0}
+  .inst{grid-template-columns:minmax(90px,1fr) auto}
+  .slide{flex-basis:82%}
+  .mrow{grid-template-columns:26px 104px 1fr auto}
+  .plates{gap:22px 12px}
+  .pin{margin:10px -16px}
+  .pinin{top:calc(var(--tlh) + 34vh);height:calc(100vh - var(--tlh) - 34vh)}
+  .pinhead,.ptrack{padding-left:16px;padding-right:16px}
+  #stampgrid{grid-template-columns:repeat(3,1fr);padding:12px;gap:10px}
+  .stamp{width:84px}
+  .bird{grid-template-columns:1fr} .bird .bph{border-right:0;border-bottom:2px solid var(--ink)} .bird .bph img{height:auto;max-height:52vh}
+  .plate img{max-height:calc(66vh - var(--tlh) - 70px)}
+  .plate .tag{left:-6px}
+  .np{right:8px;bottom:8px}
+  .dwx{grid-template-columns:1fr 1fr;left:16px;right:16px;bottom:74px}
+  .dwx>div:first-child{grid-column:1 / -1;padding-bottom:6px}
+  .dwx>div:nth-child(2){border-left:0;padding-left:0}
+  .dwx>div:nth-child(4){display:none}
+  .dayc .tc{margin-top:-22vh}
+}
+@media (prefers-reduced-motion:reduce){.np .eq span{animation:none;height:9px}}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="sun"><svg class="wheel" viewBox="0 0 1000 1000" aria-hidden="true"><g fill="none" stroke="var(--cream)" stroke-linecap="round">
+      <circle cx="500" cy="500" r="486" stroke-width="10" opacity=".9"/><circle cx="500" cy="500" r="472" stroke-width="3" opacity=".55"/>
+      <path d="M546.0 500.0L898.6 250.9 M545.1 509.0L842.3 822.0 M542.5 517.6L963.6 422.4 M538.2 525.6L693.0 928.5 M532.5 532.5L958.0 605.7 M525.6 538.2L514.4 969.8 M517.6 542.5L882.6 772.9 M509.0 545.1L333.5 939.5 M500.0 546.0L749.1 898.6 M491.0 545.1L178.0 842.3 M482.4 542.5L577.6 963.6 M474.4 538.2L71.5 693.0 M467.5 532.5L394.3 958.0 M461.8 525.6L30.2 514.4 M457.5 517.6L227.1 882.6 M454.9 509.0L60.5 333.5 M454.0 500.0L101.4 749.1 M454.9 491.0L157.7 178.0 M457.5 482.4L36.4 577.6 M461.8 474.4L307.0 71.5 M467.5 467.5L42.0 394.3 M474.4 461.8L485.6 30.2 M482.4 457.5L117.4 227.1 M491.0 454.9L666.5 60.5 M500.0 454.0L250.9 101.4 M509.0 454.9L822.0 157.7 M517.6 457.5L422.4 36.4 M525.6 461.8L928.5 307.0 M532.5 467.5L605.7 42.0 M538.2 474.4L969.8 485.6 M542.5 482.4L772.9 117.4 M545.1 491.0L939.5 666.5" stroke-width="2.6" opacity=".72"/>
+      <circle cx="500" cy="500" r="52" stroke-width="7"/><circle cx="500" cy="500" r="16" fill="var(--cream)" stroke="none"/></g></svg></div><div class="grain"></div>
+  <header class="mono"><span>Japan, by bicycle</span><span>24 May – 19 June 2026</span></header>
+  <div class="mid">
+    <h1><span>NAT &amp; NIC RIDE</span>NIHON</h1>
+    <div class="tate">日本自転車旅行</div>
+  </div>
+  <footer>
+    <div class="spec mono">
+      <div><span>Riders</span><span>Nat, Nic</span></div>
+      <div><span>Days</span><span>27</span></div>
+      <div><span>By bike</span><span id="bikemi"></span></div>
+      <div><span>From / to</span><span>Fukuoka → Sapporo</span></div>
+      <div><span>Worst gust</span><span>96 km/h, Kyoto</span></div>
+      <div><span>Birds logged</span><span>14</span></div>
+    </div>
+    <button class="btn" id="soundbtn">♪ Sound <b>off</b></button>
+  </footer>
+</section>
+
+<div class="main">
+  <nav class="tl" id="tl" aria-label="Trip timeline"></nav>
+  <div class="shell">
+    <aside class="pane">
+      <div id="map" class="far"></div>
+      <div class="where"><b id="place">THE WHOLE ROUTE</b><span class="mono" id="placejp">24 May – 19 Jun · 27 days</span></div>
+    </aside>
+
+    <main class="content">
+      <section class="step" id="route" data-bounds="31,129.4,45.6,145.9" data-en="THE WHOLE ROUTE" data-jp="24 May – 19 Jun · 27 days">
+        <div class="sec-head"><h2>THE ROUTE</h2><span class="mono">Track from Nic's location history · ■ where we slept · ◆ a place from our list</span></div>
+        <ol class="legs">
+          <li><span class="n">01</span><div><b>Kyushu<span class="jp">九州</span></b><span class="mono">24–26 May · Fukuoka → Kokura</span></div></li>
+          <li><span class="n">02</span><div><b>Seto Inland Sea<span class="jp">瀬戸内</span></b><span class="mono">27–31 May · Kanmon → Shimanami Kaidō</span></div></li>
+          <li><span class="n">03</span><div><b>Kansai<span class="jp">関西</span></b><span class="mono">31 May–4 Jun · Osaka → Kyoto, in a typhoon</span></div></li>
+          <li><span class="n">04</span><div><b>Tokyo<span class="jp">東京</span></b><span class="mono">4–7 Jun</span></div></li>
+          <li><span class="n">05</span><div><b>Tōhoku<span class="jp">東北</span></b><span class="mono">7–12 Jun · Niigata → Morioka</span></div></li>
+          <li><span class="n">06</span><div><b>Hokkaido<span class="jp">北海道</span></b><span class="mono">12–19 Jun · Lake Tōya → Sapporo</span></div></li>
+        </ol>
+        <div class="milebox"><div class="mono nh">Distance · estimated from the phone track</div><div id="miles" class="mono"></div></div>
+        <div class="nightsbox"><div class="mono nh">Nights · 18 beds, 26 nights</div><ol id="nights" class="mono"></ol></div>
+      </section>
+
+      <section class="opener red step" id="ch-1" data-bounds="30,128,64,288" data-ch="1" data-en="KYUSHU" data-jp="24–26 May · 3 days">
+        <div class="in">
+          <div class="tate">九州</div>
+          <div class="right">
+            <div class="top mono"><span>Chapter 01 of 06</span><span>24–26 May 2026</span><span>Fukuoka prefecture</span></div>
+            <div class="hero"><img src="photos/0016__PICT0029.jpg" alt="The coast path north of Fukuoka"><div class="disc"></div></div>
+            <div>
+              <h2>KYU<em>SHU</em></h2>
+              <div class="chmi mono" id="chmiles1"></div>
+              <div class="wxscroll"><table class="wx">
+                <tr><th>Date</th><th>Leg</th><th>High</th><th>Rain</th><th>Gust</th></tr>
+                <tr><td>24 May</td><td>New York → Fukuoka</td><td>27.0°</td><td>1.7 mm</td><td>35 km/h</td></tr>
+                <tr><td>25 May</td><td>Fukuoka → Munakata coast</td><td>31.9°</td><td>1.3 mm</td><td>41 km/h</td></tr>
+                <tr><td>26 May</td><td>Munakata → Kokura</td><td>29.3°</td><td>0.8 mm</td><td>60 km/h</td></tr>
+              </table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="days1"></div>
+
+      <section class="opener step" id="ch-2" data-bounds="33.6,130.6,34.6,133.5" data-ch="2" data-en="SETO INLAND SEA" data-jp="27–31 May · 5 days">
+        <div class="in">
+          <div class="tate">瀬戸内</div>
+          <div class="right">
+            <div class="top mono"><span>Chapter 02 of 06</span><span>27–31 May 2026</span><span>Yamaguchi · Hiroshima · Ehime</span></div>
+            <div class="hero"><img src="photos/0110__PICT0179.jpg" alt="Islands of the Seto Inland Sea"><div class="disc"></div></div>
+            <div>
+              <h2>SETO<br>INLAND <em>SEA</em></h2>
+              <div class="chmi mono" id="chmiles"></div>
+              <div class="wxscroll"><table class="wx">
+                <tr><th>Date</th><th>Leg</th><th>High</th><th>Rain</th><th>Gust</th></tr>
+                <tr><td>27 May</td><td>Kokura → Hiroshima</td><td>24.5°</td><td>20.1 mm</td><td>78 km/h</td></tr>
+                <tr><td>28 May</td><td>Hiroshima → Matsuyama</td><td>24.7°</td><td>0.4 mm</td><td>26 km/h</td></tr>
+                <tr><td>29 May</td><td>Matsuyama → Imabari</td><td>26.5°</td><td>6.1 mm</td><td>35 km/h</td></tr>
+                <tr><td>30 May</td><td>Imabari → Hakata Island</td><td>26.6°</td><td>0 mm</td><td>22 km/h</td></tr>
+                <tr><td>31 May</td><td>Hakata Island → Osaka</td><td>30.7°</td><td>0 mm</td><td>31 km/h</td></tr>
+              </table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="days"></div>
+
+      <section class="step" data-bounds="33.6,130.6,34.6,133.5" data-ch="2" data-en="SETO INLAND SEA" data-jp="27–31 May · 5 days">
+        <div class="sec-head"><h2>STAMP BOOK</h2><span class="mono" id="stampcount"></span></div>
+        <div id="stampgrid"></div>
+      </section>
+
+      <section class="notes">
+        <h2>MOCKUP NOTES</h2>
+        <ol>
+          <li>Captions, photo placements and specimen labels are placeholders for you to correct.</li>
+          <li>Prices are real entries from the budget export, in US dollars. Card posting dates run a day or two late, so a few may sit on the wrong day.</li>
+          <li>Distances are estimates: travel mode is inferred from the phone's location history and speed, and the track cuts corners. Correct any day you know better.</li>
+          <li>Bird cards use the photo and call you saved in the Birds tab. Which bird was where is my guess until your own recordings turn up.</li>
+          <li>Chapters 01 and 02 are built. The timeline and map already cover the whole trip.</li>
+          <li>The Matsuyama, Imabari, Kyoto, Sendai and Morioka stamps are real 1981–82 national-railway designs; Osaka is today's Namba stamp.</li>
+          <li>Remaining stamps are my own drawings of the subjects each place chose for its real stamp (A-Bomb Dome, Dōgo Onsen, towels, Dōtonbori). Hakata Island's real design is unknown, so its salt is a guess.</li>
+          <li>With sound on, music plays through YouTube's player in the corner, crossfading over four seconds and starting each song at its hook: TOM CAT for days 4–5, Haruomi Hosono for the islands, Phoenix for the run into Osaka. Each bird's call plays for about six seconds as its card reaches the middle of the screen, and the music dips under it.</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" result="d"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.7" result="m"/>
+  <feComposite in="d" in2="m" operator="in"/></filter></svg>
+<div id="sound" class="open" role="dialog" aria-modal="true" aria-labelledby="sndh">
+  <div class="card">
+    <div class="mono">Nat &amp; Nic Ride Nihon</div>
+    <h2 id="sndh">THE TRIP HAD A SOUNDTRACK</h2>
+    <p>Songs we Shazamed in shops, cafés and konbini, or picked up from people along the way, play as you scroll. You can mute at any time.</p>
+    <div class="row"><button class="btn red" id="yes">▶ Start with sound</button><button class="btn ghost" id="no">Read in silence</button></div>
+  </div>
+</div>
+<button class="totop mono" id="totop" type="button" aria-label="Back to the top">↑ Top</button>
+<div class="np"><div class="ytbox" id="ytbox" data-live="0"><div id="ytp0"></div><div id="ytp1"></div></div><div class="npt"><div class="eq"><span></span><span></span><span></span></div><span>Heard on the road</span></div><span class="nptitle" id="nptitle">—</span><button>Mute</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
